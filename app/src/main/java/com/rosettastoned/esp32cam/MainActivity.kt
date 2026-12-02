@@ -1,5 +1,8 @@
 package com.rosettastoned.esp32cam
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,6 +54,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.startServer()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -63,6 +72,19 @@ class MainActivity : ComponentActivity() {
                         } else {
                             permissionLauncher.launch(viewModel.requiredPermissions())
                         }
+                    },
+                    onStartServer = {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            viewModel.startServer()
+                        }
+                    },
+                    onStopServer = {
+                        viewModel.stopServer()
                     }
                 )
             }
@@ -77,7 +99,12 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppScreen(vm: MainViewModel, onRequestProvision: () -> Unit) {
+private fun AppScreen(
+    vm: MainViewModel,
+    onRequestProvision: () -> Unit,
+    onStartServer: () -> Unit,
+    onStopServer: () -> Unit
+) {
     Scaffold(
         topBar = { TopAppBar(title = { Text("ESP32 Vision TTS") }) }
     ) { padding ->
@@ -89,7 +116,7 @@ private fun AppScreen(vm: MainViewModel, onRequestProvision: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            StatusSection(vm)
+            StatusSection(vm, onStartServer, onStopServer)
             ProvisionSection(vm, onRequestProvision)
             SettingsSection(vm)
             ImageSection(vm)
@@ -99,12 +126,25 @@ private fun AppScreen(vm: MainViewModel, onRequestProvision: () -> Unit) {
 }
 
 @Composable
-private fun StatusSection(vm: MainViewModel) {
+private fun StatusSection(
+    vm: MainViewModel,
+    onStartServer: () -> Unit,
+    onStopServer: () -> Unit
+) {
     Column {
         Text("서버 상태: ${vm.serverStatus}")
-        Button(onClick = { vm.startServer() }) {
-            Text("전송 대기 시작")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onStartServer) {
+                Text("전송 대기 시작")
+            }
+            TextButton(onClick = onStopServer) {
+                Text("중지")
+            }
         }
+        Text(
+            "화면이 꺠져도 서비스가 유지되며 분석 결과를 음성으로 안내합니다.",
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 

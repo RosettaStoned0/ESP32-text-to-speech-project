@@ -131,6 +131,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         server?.stop()
         newServer.start(port)
         server = newServer
+        KeepAliveService.start(getApplication())
+    }
+
+    fun stopServer() {
+        server?.stop()
+        server = null
+        serverStatus = "stopped"
+        KeepAliveService.stop(getApplication())
     }
 
     private fun handleServerStatus(status: String) {
@@ -191,7 +199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        server?.stop()
+        stopServer()
         provisioner.disconnect()
         tts.shutdown()
         super.onCleared()
