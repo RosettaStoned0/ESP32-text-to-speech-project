@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESP32 Vision TTS — UI 미리보기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Noto Sans KR', sans-serif; }
+  body { background: #1a1c20; color: #eee; display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; padding: 24px; }
+  .phone { width: 380px; height: 780px; border: 12px solid #2a2d33; border-radius: 40px; background: #fdfdfd; color: #222; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .statusbar { background: #111; color: #fff; font-size: 12px; padding: 6px 16px; display: flex; justify-content: space-between; }
+  .appbar { background: #6750a4; color: #fff; padding: 14px 18px; font-size: 18px; font-weight: 600; }
+  .content { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .card { border: 1px solid #ddd; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card h3 { font-size: 15px; color: #6750a4; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .status { font-size: 14px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #bbb; margin-right: 6px; }
+  .dot.on { background: #2e7d32; box-shadow: 0 0 8px #2e7d32; }
+  button { border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; cursor: pointer; background: #6750a4; color: #fff; font-weight: 600; }
+  button.secondary { background: #f2eefe; color: #6750a4; border: 1px solid #6750a4; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 10px; font-size: 14px; }
+  .radio { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0; cursor: pointer; }
+  .preview { width: 100%; height: 180px; background: repeating-conic-gradient(#888 0 25%, #666 0 50%) 0 0/24px 24px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; text-shadow: 0 1px 3px #000; font-size: 14px; }
+  .preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+  .result { font-size: 14px; line-height: 1.6; background: #f7f7fa; border-radius: 10px; padding: 12px; min-height: 60px; }
+  .hint { font-size: 12px; color: #888; }
+  .device { width: 300px; border-radius: 24px; border: 2px solid #444; padding: 20px; background: #23262b; display: flex; flex-direction: column; gap: 16px; align-self: flex-start; }
+  .device h2 { font-size: 16px; color: #ffd54f; }
+  .tbtn { font-size: 18px; padding: 18px; border-radius: 14px; background: #444; color: #fff; border: 2px solid #666; width: 100%; }
+  .tbtn:active { background: #6750a4; transform: scale(.98); }
+  .led { width: 22px; height: 22px; border-radius: 50%; background: #333; margin: 0 auto; box-shadow: none; transition: all .15s; }
+  .led.fast { animation: blink .36s infinite; }
+  .led.slow { animation: blink 1.8s infinite; }
+  .led.err  { animation: blink .16s infinite; }
+  .led.ok   { background: #4caf50; box-shadow: 0 0 14px #4caf50; }
+  @keyframes blink { 0%,49% { background: #ff5252; box-shadow: 0 0 12px #ff5252; } 50%,100% { background: #333; } }
+  .log { font-family: monospace; font-size: 11px; color: #9e9e9e; background: #111; border-radius: 8px; padding: 8px; height: 110px; overflow-y: auto; }
+  .notes { max-width: 760px; font-size: 13px; line-height: 1.7; color: #ccc; }
+  .notes h2 { color: #ffd54f; margin-bottom: 8px; font-size: 16px; }
+  .notes ul { margin-left: 20px; }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <h2>ESP32-S3 기기 시뮬레이터</h2>
+  <div class="led" id="led" title="상태 LED (GPIO 14)"></div>
+  <button class="tbtn" id="btnCapture">📷 촬영 버튼 (GPIO 2)</button>
+  <button class="tbtn" id="btnAction">🔊 여분 버튼 (GPIO 3)</button>
+  <div class="log" id="deviceLog"></div>
+  <p class="hint">왼쪽 폰 UI와 연동됩니다. 촬영 버튼은 촬영+전송 통합, 여분 버튼은 앱에서 설정한 기능이 실행됩니다.</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar"><span>21:04</span><span>📶 실험 핫스팟 ▮▮▮</span></div>
+  <div class="appbar">ESP32 Vision TTS</div>
+  <div class="content">
+
+    <div class="card">
+      <h3>서버 상태</h3>
+      <div class="status"><span class="dot on" id="serverDot"></span><span id="serverStatus">listening (포트 8080)</span></div>
+      <div class="row">
+        <button id="startBtn">전송 대기 시작</button>
+        <button class="secondary" id="stopBtn">중지</button>
+      </div>
+      <div class="hint">화면이 꺼져도 서비스가 유지되며 분석 결과를 음성으로 안내합니다.</div>
+    </div>
+
+    <div class="card">
+      <h3>ESP32 WiFi 설정 (BLE)</h3>
+      <input placeholder="핫스팟 이름 (SSID)" value="experiment001">
+      <input type="password" placeholder="핫스팟 비밀번호" value="experiment">
+      <div class="row">
+        <input style="flex:1" value="10.66.255.29" placeholder="폰 IP">
+        <input style="width:90px" value="8080" placeholder="포트">
+      </div>
+      <button class="secondary">ESP32로 전송</button>
+    </div>
+
+    <div class="card">
+      <h3>분석 설정</h3>
+      <input type="password" placeholder="API 키" value="••••••••••••••••">
+      <div class="row">
+        <button class="secondary" onclick="preset('openai')">OpenAI 프리셋</button>
+        <button class="secondary" onclick="preset('mistral')">Mistral 프리셋</button>
+      </div>
+      <div class="row">
+        <input style="flex:1" id="baseUrl" value="https://api.openai.com/v1" placeholder="API 주소">
+        <input style="width:120px" id="model" value="gpt-4o-mini" placeholder="모델">
+      </div>
+      <label class="radio"><input type="checkbox" id="autoAnalyze" checked> 받으면 자동 분석</label>
+      <textarea rows="2" placeholder="분석 프롬프트">시각장애인용이야. 사진 속 사물·사람·위험요소를 한국어로 2~3문장, 100자 이내로 설명해줘.</textarea>
+    </div>
+
+    <div class="card">
+      <h3>여분 버튼(2번) 기능</h3>
+      <label class="radio"><input type="radio" name="b2" value="replay" checked> 마지막 안내 다시 듣기</label>
+      <label class="radio"><input type="radio" name="b2" value="detail"> 같은 사진 더 자세히 설명</label>
+      <label class="radio"><input type="radio" name="b2" value="ocr"> 사진 속 글자 읽기 (OCR)</label>
+    </div>
+
+    <div class="card">
+      <h3>촬영된 사진</h3>
+      <div class="preview" id="preview">ESP32의 첫 촬영을 기다리는 중...</div>
+      <div class="row">
+        <button id="replayBtn">다시 듣기</button>
+        <button class="secondary" id="stopTtsBtn">재생 중지</button>
+      </div>
+      <div class="status" id="analyzing" style="display:none">⏳ 분석 중...</div>
+      <div class="result" id="result">아직 결과가 없습니다.</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="notes">
+  <h2>이 미리보기에 대해</h2>
+  <ul>
+    <li>PR #2에 구현된 안드로이드 앱 화면 구성과 버튼 플로우를 브라우저에서 체험하는 <b>목업</b>입니다 (실제 앱 코드 아님).</li>
+    <li>오른쪽 "기기 시뮬레이터"의 버튼을 누르면 폰 UI가 반응하고, 결과는 브라우저 내장 음성합성으로 재생됩니다.</li>
+    <li>촬영 버튼: 촬영 + 즉시 전송 통합 플로우. 여분 버튼: 라디오에서 고른 기능이 실행됩니다.</li>
+    <li>분석 결과는 하드코딩된 예시 문장입니다 (실제로는 vision API 호출, 3~8초 소요).</li>
+  </ul>
+</div>
+
+<script>
+const logEl = document.getElementById('deviceLog');
+const ledEl = document.getElementById('led');
+const resultEl = document.getElementById('result');
+const previewEl = document.getElementById('preview');
+const analyzingEl = document.getElementById('analyzing');
+let lastImage = null, lastAnalysis = '', busy = false, running = true;
+
+function log(msg) {
+  const p = document.createElement('div');
+  p.textContent = '[' + new Date().toTimeString().slice(0,8) + '] ' + msg;
+  logEl.prepend(p);
+  while (logEl.children.length > 30) logEl.lastChild.remove();
+}
+function led(mode) { ledEl.className = 'led' + (mode ? ' ' + mode : ''); }
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR';
+  speechSynthesis.speak(u);
+}
+function setServer(on) {
+  running = on;
+  document.getElementById('serverDot').className = 'dot' + (on ? ' on' : '');
+  document.getElementById('serverStatus').textContent = on ? 'listening (포트 8080)' : 'stopped';
+}
+
+const scenes = [
+  ['주방',    '화면 속에는 주방이 보입니다. 싱크대 앞에 전자레인지가 있고, 조리대 위에 붉은 색 냄비가 놓여 있습니다. 바닥에 물건은 없어 안전해 보입니다.'],
+  ['거실',    '거실 소파에 사람 한 명이 앉아 있고, 왼쪽에 낮은 테이블이 있습니다. 걸려 넘질 위험은 없어 보입니다.'],
+  ['길거리',  '1미터 앞에 횡단보도가 있고, 신호등은 빨간불입니다. 오른쪽에서 자전거 소리가 들리는 위치입니다. 위험 요소: 좁은 인도에 자전거가 통행 중입니다.'],
+];
+const detailText = '자세히 살펴보면, 화면 왼쪽에 문이 있고 오른쪽에 창문이 보입니다. 사람은 오른쪽 구석에 앉아 있고 손에 컵을 들고 있습니다. 테이블 위에는 노트북이 놓여 있으며, 바닥은 깨끗합니다.';
+const ocrText = '표지판에 다음과 같은 글자가 있습니다. "출구 ←, 화장실 →, 1층: 안내데스크, 지하: 주차장".';
+
+document.getElementById('startBtn').onclick = () => { setServer(true); log('server listening :8080'); };
+document.getElementById('stopBtn').onclick = () => { setServer(false); log('server stopped'); };
+document.getElementById('stopTtsBtn').onclick = () => { speechSynthesis.cancel(); log('TTS stopped'); };
+document.getElementById('replayBtn').onclick = () => {
+  if (lastAnalysis) { speak(lastAnalysis); log('replay requested'); }
+  else speak('아직 안내된 내용이 없습니다.');
+};
+
+document.getElementById('btnCapture').onclick = () => {
+  if (!running) { led('err'); log('전송 실패: 서버가 중지됨'); return speak('폰 앱이 대기 중이 아닙니다.'); }
+  if (busy) return;
+  busy = true; led('fast');
+  log('POST /capture (JPEG 16,384 bytes)');
+  const scene = scenes[Math.floor(Math.random()*scenes.length)];
+  setTimeout(() => {
+    previewEl.innerHTML = '<div style="padding:0;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#3a5a3a">' +
+      '<span style="font-size:40px">📷</span><span>' + scene[0] + ' 사진 (예시)</span></div>';
+    lastImage = scene;
+    analyzingEl.style.display = 'block';
+    log('200 OK → vision API 분석 중...');
+    setTimeout(() => {
+      analyzingEl.style.display = 'none';
+      lastAnalysis = scene[1];
+      resultEl.textContent = lastAnalysis;
+      led('ok');
+      setTimeout(() => led(''), 1200);
+      speak(lastAnalysis);
+      busy = false;
+    }, 1800);
+  }, 600);
+};
+
+document.getElementById('btnAction').onclick = () => {
+  if (!running) { led('err'); return; }
+  const action = document.querySelector('input[name=b2]:checked').value;
+  led('fast');
+  log('GET /button2 → action: ' + action);
+  setTimeout(() => {
+    led('ok'); setTimeout(() => led(''), 1200);
+    if (!lastImage) return speak('촬영된 사진이 없습니다. 촬영 버튼을 먼저 눌러주세요.');
+    if (action === 'replay') speak(lastAnalysis);
+    if (action === 'detail') { resultEl.textContent = detailText; speak(detailText); }
+    if (action === 'ocr')    { resultEl.textContent = ocrText;    speak(ocrText); }
+  }, 400);
+};
+
+function preset(p) {
+  if (p === 'openai')  { document.getElementById('baseUrl').value = 'https://api.openai.com/v1';  document.getElementById('model').value = 'gpt-4o-mini'; }
+  if (p === 'mistral') { document.getElementById('baseUrl').value = 'https://api.mistral.ai/v1'; document.getElementById('model').value = 'pixtral-12b-2409'; }
+}
+log('boot: camera ok, wifi connected (gateway 10.66.255.29)');
+</script>
+</body>
+</html>
