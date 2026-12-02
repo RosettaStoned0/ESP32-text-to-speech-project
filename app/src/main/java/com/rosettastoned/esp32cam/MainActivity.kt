@@ -363,10 +363,13 @@ private fun SettingsTab(vm: MainViewModel, haptic: () -> Unit) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { haptic(); vm.applyProviderPreset("openai") }) {
-                    Text("OpenAI 프리셋")
+                    Text("OpenAI")
                 }
                 TextButton(onClick = { haptic(); vm.applyProviderPreset("mistral") }) {
-                    Text("Mistral 프리셋")
+                    Text("Mistral")
+                }
+                TextButton(onClick = { haptic(); vm.applyProviderPreset("google") }) {
+                    Text("Google")
                 }
             }
             OutlinedTextField(

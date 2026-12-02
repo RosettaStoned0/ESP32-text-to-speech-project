@@ -77,6 +77,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 apiBaseUrl = "https://api.mistral.ai/v1"
                 apiModel = "pixtral-12b-2409"
             }
+            "google" -> {
+                apiBaseUrl = "https://generativelanguage.googleapis.com/v1beta/openai"
+                apiModel = "gemini-2.0-flash"
+            }
         }
     }
     var isProvisioning by mutableStateOf(false)

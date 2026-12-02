@@ -83,8 +83,9 @@
       <h3>분석 설정</h3>
       <input type="password" placeholder="API 키" value="••••••••••••••••">
       <div class="row">
-        <button class="secondary" onclick="preset('openai')">OpenAI 프리셋</button>
-        <button class="secondary" onclick="preset('mistral')">Mistral 프리셋</button>
+        <button class="secondary" onclick="preset('openai')">OpenAI</button>
+        <button class="secondary" onclick="preset('mistral')">Mistral</button>
+        <button class="secondary" onclick="preset('google')">Google</button>
       </div>
       <div class="row">
         <input style="flex:1" id="baseUrl" value="https://api.openai.com/v1" placeholder="API 주소">
@@ -235,6 +236,7 @@ document.querySelectorAll('button').forEach(b =>
 function preset(p) {
   if (p === 'openai')  { document.getElementById('baseUrl').value = 'https://api.openai.com/v1';  document.getElementById('model').value = 'gpt-4o-mini'; }
   if (p === 'mistral') { document.getElementById('baseUrl').value = 'https://api.mistral.ai/v1'; document.getElementById('model').value = 'pixtral-12b-2409'; }
+  if (p === 'google')  { document.getElementById('baseUrl').value = 'https://generativelanguage.googleapis.com/v1beta/openai'; document.getElementById('model').value = 'gemini-2.0-flash'; }
 }
 switchTab('home', document.querySelector('.navbtn[data-tab="home"]'));
 log('boot: camera ok, wifi connected (gateway 10.66.255.29)');
