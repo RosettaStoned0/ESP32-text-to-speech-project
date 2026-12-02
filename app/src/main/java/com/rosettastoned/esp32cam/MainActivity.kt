@@ -160,8 +160,30 @@ private fun SettingsSection(vm: MainViewModel) {
         OutlinedTextField(
             value = vm.apiKey,
             onValueChange = { vm.apiKey = it },
-            label = { Text("OpenAI API 키") },
+            label = { Text("API 키") },
             visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { vm.applyProviderPreset("openai") }) {
+                Text("OpenAI 프리셋")
+            }
+            TextButton(onClick = { vm.applyProviderPreset("mistral") }) {
+                Text("Mistral 프리셋")
+            }
+        }
+        OutlinedTextField(
+            value = vm.apiBaseUrl,
+            onValueChange = { vm.apiBaseUrl = it },
+            label = { Text("API 주소 (baseUrl)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = vm.apiModel,
+            onValueChange = { vm.apiModel = it },
+            label = { Text("모델명") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )

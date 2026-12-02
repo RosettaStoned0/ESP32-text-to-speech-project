@@ -16,7 +16,13 @@ class VisionAnalyzer {
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    fun analyze(apiKey: String, imageBytes: ByteArray, prompt: String): Result<String> {
+    fun analyze(
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+        imageBytes: ByteArray,
+        prompt: String
+    ): Result<String> {
         return try {
             val base64Image = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
 
@@ -38,7 +44,7 @@ class VisionAnalyzer {
             )
 
             val payload = JSONObject().apply {
-                put("model", "gpt-4o-mini")
+                put("model", model)
                 put("max_tokens", 400)
                 put("messages", JSONArray().put(JSONObject().apply {
                     put("role", "user")
@@ -50,7 +56,7 @@ class VisionAnalyzer {
                 .toRequestBody("application/json; charset=utf-8".toMediaType())
 
             val request = Request.Builder()
-                .url("https://api.openai.com/v1/chat/completions")
+                .url(baseUrl.trimEnd('/') + "/chat/completions")
                 .header("Authorization", "Bearer $apiKey")
                 .post(body)
                 .build()

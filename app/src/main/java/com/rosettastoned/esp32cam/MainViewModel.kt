@@ -54,6 +54,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var blePass by mutableStateOf(settings.blePass)
     var phoneIp by mutableStateOf(settings.phoneIp)
     var phonePort by mutableStateOf(settings.phonePort)
+    var apiBaseUrl by mutableStateOf(settings.apiBaseUrl)
+    var apiModel by mutableStateOf(settings.apiModel)
+
+    fun applyProviderPreset(provider: String) {
+        when (provider) {
+            "openai" -> {
+                apiBaseUrl = "https://api.openai.com/v1"
+                apiModel = "gpt-4o-mini"
+            }
+            "mistral" -> {
+                apiBaseUrl = "https://api.mistral.ai/v1"
+                apiModel = "pixtral-12b-2409"
+            }
+        }
+    }
     var isProvisioning by mutableStateOf(false)
         private set
     var bleStatus by mutableStateOf<String?>(null)
@@ -76,6 +91,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings.blePass = blePass
         settings.phoneIp = phoneIp
         settings.phonePort = phonePort
+        settings.apiBaseUrl = apiBaseUrl
+        settings.apiModel = apiModel
 
         val payload = buildString {
             append("SSID:").append(bleSsid).append('\n')
@@ -150,7 +167,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun analyzeBytes(bytes: ByteArray) {
         isAnalyzing = true
         analysisText = ""
-        val result = withContext(Dispatchers.IO) { analyzer.analyze(apiKey, bytes, prompt) }
+        val result = withContext(Dispatchers.IO) {
+            analyzer.analyze(apiKey, apiBaseUrl, apiModel, bytes, prompt)
+        }
         isAnalyzing = false
         result.fold(
             onSuccess = { text ->

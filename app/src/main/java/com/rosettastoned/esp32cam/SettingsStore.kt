@@ -40,3 +40,11 @@ class SettingsStore(context: Context) {
     var phonePort: String
         get() = prefs.getString("phonePort", "8080") ?: "8080"
         set(value) = prefs.edit().putString("phonePort", value).apply()
+
+    var apiBaseUrl: String
+        get() = prefs.getString("apiBaseUrl", "https://api.openai.com/v1") ?: ""
+        set(value) = prefs.edit().putString("apiBaseUrl", value).apply()
+
+    var apiModel: String
+        get() = prefs.getString("apiModel", "gpt-4o-mini") ?: ""
+        set(value) = prefs.edit().putString("apiModel", value).apply()

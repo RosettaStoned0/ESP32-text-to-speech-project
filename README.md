@@ -12,8 +12,8 @@ ESP32-S3 + OV5640으로 촬영한 사진을 안드로이드 폰으로 전송하�
 ```
 
 - 폰이 핫스팟을 켜면 ESP32가 핫스팟에 접속해 촬영 사진을 폰의 HTTP 서버로 POST 합니다.
-- 앱은 사진을 받으면 OpenAI vision API(`gpt-4o-mini`)로 분석하고, 결과 텍스트를 안드로이드 기본 TTS(한국어)로 재생합니다.
-- API 키는 앱 설정 화면에 입력하며 펌웨어에는 포함되지 않습니다.
+- 앱은 사진을 받으면 vision API로 분석하고, 결과 텍스트를 안드로이드 기본 TTS(한국어)로 재생합니다.
+- API 키는 앱 설정 화면에 입력하며 펌웨어에는 포함되지 않습니다. OpenAI(`gpt-4o-mini`)와 Mistral(`pixtral-12b`) 모두 지원하며, base URL과 모델명을 바꿔 다른 OpenAI 호환 API도 쓸 수 있습니다.
 
 ## 하드웨어
 
@@ -57,7 +57,8 @@ Kotlin + Jetpack Compose 기반이며 [Android Studio](https://developer.android
 1. Android Studio에서 이 저장소의 `app/` 프로젝트 열기
 2. Gradle 동기화 (래퍼가 없으면 `gradle wrapper` 또는 Android Studio 안내에 따라 진행)
 3. 실행(Run) 후 앱에서 설정:
-   - OpenAI API 키 입력
+   - API 키 입력 (OpenAI 또는 Mistral)
+   - "OpenAI 프리셋" 또는 "Mistral 프리셋" 버튼으로 엔드포인트/모델 자동 설정 (직접 수정도 가능)
    - 포트(기본 8080)와 프롬프트 확인
    - "받으면 자동 분석" 토글 켜기 (ESP32의 분석 버튼 없이 사진이 오면 바로 분석)
    - "전송 대기 시작" 눌러 폰에서 HTTP 서버 구동
