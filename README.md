@@ -22,17 +22,19 @@ ESP32-S3 + OV5640으로 촬영한 사진을 안드로이드 폰으로 전송하�
 - 버튼 2개 (촬영 / 전송)
 - 18650 배터리 + 충전 모듈 (선택)
 
-핀맵은 `esp32_cam_sender/esp32_cam_sender.ino` 상단의 `*_GPIO_NUM` 정의를 참고하세요. 다른 보드를 쓰면 해당 보드의 핀맵으로 바꿔주면 됩니다.
+카메라 핀맵(XCLK 15, SIOD 4, SIOC 5, VSYNC 6, HREF 7, PCLK 13, D0~D7 = 11/9/8/10/12/18/17/16)은 ESP32-S3-CAM 계열 보드 기준입니다. 다른 보드를 쓰면 `esp32_cam_sender/esp32_cam_sender.ino` 상단의 `*_GPIO_NUM` 정의를 해당 보드의 핀맵으로 바꿔주면 됩니다.
 
 ### 배선 (터미널 버튼 2개 + LED 1개)
 
-코드의 기본 핀 번호 (`CAPTURE_BUTTON` GPIO2, `ANALYZE_BUTTON` GPIO3, `STATUS_LED` GPIO4):
+코드의 기본 핀 번호 (`CAPTURE_BUTTON` GPIO2, `ANALYZE_BUTTON` GPIO3, `STATUS_LED` GPIO14):
+
+카메라가 GPIO 4~18, 15, 16 등을 사용하므로 LED는 GPIO 14로 배정했습니다 (GPIO 4는 카메라 SIOD로 사용 중).
 
 | 부품 | ESP32-S3 핀 | 배선 |
 |---|---|---|
 | 촬영 버튼 | GPIO 2 | 한쪽 다리 GPIO 2, 반대쪽 다리 GND (내부 풀업 사용, 저항 불필요) |
 | 분석 버튼 | GPIO 3 | 한쪽 다리 GPIO 3, 반대쪽 다리 GND |
-| LED + 저항 | GPIO 4 | GPIO 4 → 저항(220Ω~330Ω) → LED 애노드(긴 다리), LED 캐소드 → GND |
+| LED + 저항 | GPIO 14 | GPIO 14 → 저항(220Ω~330Ω) → LED 애노드(긴 다리), LED 캐소드 → GND |
 
 ### LED 상태 표시
 
