@@ -94,6 +94,12 @@
       <textarea rows="2" placeholder="분석 프롬프트">시각장애인용이야. 사진 속 사물·사람·위험요소를 한국어로 2~3문장, 100자 이내로 설명해줘.</textarea>
     </div>
 
+    <div class="card tabpane pane-settings">
+      <h3>피드백</h3>
+      <label class="radio"><input type="checkbox" id="hapticsToggle" checked> 인앱 햅틱 진동</label>
+      <div class="hint">버튼을 누르거나 항목을 선택할 때 짧게 진동합니다.</div>
+    </div>
+
     <div class="card tabpane pane-device">
       <h3>여분 버튼(2번) 기능</h3>
       <label class="radio"><input type="radio" name="b2" value="replay" checked> 마지막 안내 다시 듣기</label>
@@ -212,15 +218,19 @@ document.getElementById('btnAction').onclick = () => {
   }, 400);
 };
 
+function doHaptic() {
+  const enabled = document.getElementById('hapticsToggle').checked;
+  if (enabled && navigator.vibrate) navigator.vibrate(40);
+}
 function switchTab(tab, btn) {
   document.querySelectorAll('.tabpane').forEach(el => el.style.display = 'none');
   document.querySelectorAll('.pane-' + tab).forEach(el => el.style.display = 'flex');
   document.querySelectorAll('.navbtn').forEach(b => { b.style.color = '#999'; b.style.fontWeight = '400'; });
   btn.style.color = '#6750a4'; btn.style.fontWeight = '700';
-  if (navigator.vibrate) navigator.vibrate(40);
+  doHaptic();
 }
-document.querySelectorAll('.tbtn, .navbtn, button:not(.navbtn)').forEach(b =>
-  b.addEventListener('click', () => { if (navigator.vibrate) navigator.vibrate(40); }));
+document.querySelectorAll('button').forEach(b =>
+  b.addEventListener('click', () => doHaptic()));
 
 function preset(p) {
   if (p === 'openai')  { document.getElementById('baseUrl').value = 'https://api.openai.com/v1';  document.getElementById('model').value = 'gpt-4o-mini'; }
