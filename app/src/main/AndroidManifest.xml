@@ -18,7 +18,7 @@
 
     <application
         android:label="ESP32 Vision TTS"
-        android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
 
         <service
