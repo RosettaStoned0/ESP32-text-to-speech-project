@@ -194,7 +194,6 @@ bool initCamera() {
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
     Serial.printf("camera init failed: 0x%x\n", err);
-    esp_camera_deinit();
     return false;
   }
 
@@ -243,7 +242,7 @@ void loop() {
   }
 
   static uint32_t lastCameraRetry = 0;
-  if (!cameraReady) {
+  if (!cameraReady && !bleRunning) {
     uint32_t now = millis();
     if (now - lastCameraRetry > CAMERA_RETRY_MS) {
       lastCameraRetry = now;
@@ -253,6 +252,9 @@ void loop() {
         ledMode = (WiFi.status() == WL_CONNECTED) ? LED_OFF : LED_ERROR;
       }
     }
+    return;
+  }
+  if (!cameraReady) {
     return;
   }
 
