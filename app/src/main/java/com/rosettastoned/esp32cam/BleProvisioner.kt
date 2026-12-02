@@ -106,6 +106,7 @@ class BleProvisioner(private val context: Context) {
             val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
             val adapter = manager.adapter
             stopScan(adapter)
+            if (gatt != null) return
             gatt = result.device.connectGatt(context, false, gattCallback)
         }
     }

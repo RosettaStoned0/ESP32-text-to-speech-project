@@ -33,7 +33,7 @@ class Esp32ImageServer(
                     handleClient(client)
                 }
             } catch (e: Exception) {
-                onStatus("error: ${e.message}")
+                if (serverSocket != null) onStatus("error: ${e.message}")
             }
         }
     }
@@ -42,8 +42,6 @@ class Esp32ImageServer(
         serverSocket?.let { runCatching { it.close() } }
         serverSocket = null
     }
-
-    val isRunning: Boolean get() = serverSocket?.isClosed == false
 
     private fun handleClient(client: Socket) {
         scope.launch {

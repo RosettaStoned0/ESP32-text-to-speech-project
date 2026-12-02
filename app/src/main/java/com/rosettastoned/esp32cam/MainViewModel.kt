@@ -253,9 +253,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        saveSettings()
         stopServer()
         provisioner.disconnect()
         tts.shutdown()
         super.onCleared()
+    }
+
+    private fun saveSettings() {
+        settings.apiKey = apiKey
+        settings.port = port
+        settings.prompt = prompt
+        settings.autoAnalyze = autoAnalyze
+        settings.apiBaseUrl = apiBaseUrl
+        settings.apiModel = apiModel
+        settings.bleSsid = bleSsid
+        settings.blePass = blePass
+        settings.phoneIp = phoneIp
+        settings.phonePort = phonePort
     }
 }
