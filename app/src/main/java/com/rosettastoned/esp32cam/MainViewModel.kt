@@ -50,6 +50,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var prompt by mutableStateOf(settings.prompt)
     var autoAnalyze by mutableStateOf(settings.autoAnalyze)
 
+    companion object {
+        const val DETAIL_PROMPT =
+            "시각장애인용 보조 앱입니다. 이전에 요약 안내를 받은 사진을 다시 보내드립니다. " +
+                "장면을 더 자세히, 순서대로 5문장 이내의 한국어로 설명해주세요. " +
+                "사람이 있다면 위치와 행동을, 사물이 있다면 거리감을 담아주세요."
+        const val OCR_PROMPT =
+            "시각장애인용 보조 앱입니다. 사진 속에 보이는 모든 글자(표지판, 상품 라벨, 화면, 서류 등)를 " +
+                "그대로 순서대로 한국어로 읽어주세요. 글자가 없다면 '글자가 보이지 않는다'고 말해주세요."
+    }
+
     var bleSsid by mutableStateOf(settings.bleSsid)
     var blePass by mutableStateOf(settings.blePass)
     var phoneIp by mutableStateOf(settings.phoneIp)
@@ -126,6 +136,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         val newServer = Esp32ImageServer(
             onImage = ::handleImage,
+            onActionButton = ::handleActionButton,
             onStatus = ::handleServerStatus
         )
         server?.stop()
@@ -150,6 +161,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             if (bitmap == null) {
                 errorMessage = "이미지 디코딩 실패"
+                tts.speak("사진을 해석하지 못했습니다. 다시 촬영해 주세요.")
                 return@launch
             }
             latestBytes = bytes
@@ -172,11 +184,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun analyzeBytes(bytes: ByteArray) {
+    private suspend fun analyzeBytes(bytes: ByteArray, promptOverride: String? = null) {
         isAnalyzing = true
         analysisText = ""
         val result = withContext(Dispatchers.IO) {
-            analyzer.analyze(apiKey, apiBaseUrl, apiModel, bytes, prompt)
+            analyzer.analyze(apiKey, apiBaseUrl, apiModel, bytes, promptOverride ?: prompt)
         }
         isAnalyzing = false
         result.fold(
@@ -186,8 +198,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             },
             onFailure = { e ->
                 errorMessage = e.message ?: "분석 실패"
+                tts.speak("분석에 실패했습니다.")
             }
         )
+    }
+
+    var button2Action by mutableStateOf(settings.button2Action)
+
+    var hapticsEnabled by mutableStateOf(settings.hapticsEnabled)
+
+    fun updateButton2Action(action: String) {
+        button2Action = action
+        settings.button2Action = action
+    }
+
+    fun updateHapticsEnabled(enabled: Boolean) {
+        hapticsEnabled = enabled
+        settings.hapticsEnabled = enabled
+    }
+
+    private fun handleActionButton() {
+        viewModelScope.launch(Dispatchers.Main) {
+            when (button2Action) {
+                "replay" -> {
+                    if (analysisText.isBlank()) {
+                        tts.speak("아직 안내된 내용이 없습니다.")
+                    } else {
+                        tts.speak(analysisText)
+                    }
+                }
+                "detail", "ocr" -> {
+                    val bytes = latestBytes
+                    if (bytes == null) {
+                        tts.speak("촬영된 사진이 없습니다. 촬영 버튼을 먼저 눌러주세요.")
+                    } else {
+                        analyzeBytes(bytes, if (button2Action == "detail") DETAIL_PROMPT else OCR_PROMPT)
+                    }
+                }
+                else -> tts.speak("설정되지 않은 버튼입니다.")
+            }
+        }
     }
 
     fun replayTts() {

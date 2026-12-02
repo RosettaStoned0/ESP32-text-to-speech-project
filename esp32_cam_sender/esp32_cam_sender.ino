@@ -99,7 +99,9 @@ class WifiCharCallbacks : public BLECharacteristicCallbacks {
 void updateLed();
 void waitForRelease(int pin);
 void captureFrame();
+void captureAndSend();
 void sendStoredFrame();
+void notifyActionButton();
 void blinkError(int times);
 void flashLed(int times, int ms);
 void singleLedPulse(int ms);
@@ -274,12 +276,12 @@ void loop() {
   }
 
   if (digitalRead(CAPTURE_BUTTON) == LOW) {
-    captureFrame();
+    captureAndSend();
     waitForRelease(CAPTURE_BUTTON);
   }
 
   if (digitalRead(ANALYZE_BUTTON) == LOW) {
-    sendStoredFrame();
+    notifyActionButton();
     waitForRelease(ANALYZE_BUTTON);
   }
 
@@ -307,8 +309,45 @@ void captureFrame() {
     return;
   }
   storedFrame = fb;
-  ledMode = LED_SLOW;
   Serial.printf("captured: %u bytes\n", fb->len);
+}
+
+void captureAndSend() {
+  captureFrame();
+  if (storedFrame) {
+    sendStoredFrame();
+  }
+}
+
+void notifyActionButton() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("wifi disconnected");
+    blinkError(5);
+    ledMode = LED_SLOW;
+    return;
+  }
+
+  String phoneIp = prefs.getString("ip", "192.168.43.1");
+  String phonePort = prefs.getString("port", "8080");
+
+  HTTPClient http;
+  String url = String("http://") + phoneIp + ":" + phonePort + "/button2";
+  if (!http.begin(url)) {
+    Serial.println("http begin failed");
+    blinkError(5);
+    return;
+  }
+  http.setTimeout(10000);
+  int code = http.GET();
+  http.end();
+
+  Serial.printf("button2 notify result: %d\n", code);
+  if (code >= 200 && code < 300) {
+    flashLed(3, 120);
+  } else {
+    blinkError(5);
+  }
+  ledMode = LED_OFF;
 }
 
 void sendStoredFrame() {

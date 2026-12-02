@@ -48,3 +48,11 @@ class SettingsStore(context: Context) {
     var apiModel: String
         get() = prefs.getString("apiModel", "gpt-4o-mini") ?: ""
         set(value) = prefs.edit().putString("apiModel", value).apply()
+
+    var button2Action: String
+        get() = prefs.getString("button2Action", "replay") ?: "replay"
+        set(value) = prefs.edit().putString("button2Action", value).apply()
+
+    var hapticsEnabled: Boolean
+        get() = prefs.getBoolean("hapticsEnabled", true)
+        set(value) = prefs.edit().putBoolean("hapticsEnabled", value).apply()

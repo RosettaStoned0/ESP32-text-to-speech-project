@@ -12,6 +12,7 @@ import java.net.Socket
 
 class Esp32ImageServer(
     private val onImage: (ByteArray) -> Unit,
+    private val onActionButton: () -> Unit = {},
     private val onStatus: (String) -> Unit
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -51,6 +52,7 @@ class Esp32ImageServer(
                 val input = BufferedInputStream(sock.getInputStream())
                 val output = BufferedOutputStream(sock.getOutputStream())
 
+                val requestLine = readLine(input) ?: return@launch
                 var contentLength = -1
                 while (true) {
                     val line = readLine(input) ?: break
@@ -61,24 +63,41 @@ class Esp32ImageServer(
                     }
                 }
 
-                if (contentLength > 0) {
-                    val body = ByteArray(contentLength)
-                    var read = 0
-                    while (read < contentLength) {
-                        val n = input.read(body, read, contentLength - read)
-                        if (n < 0) break
-                        read += n
+                val path = requestLine.split(" ").getOrNull(1) ?: "/"
+                when {
+                    path.startsWith("/button2") -> {
+                        onActionButton()
+                        respond(output, 200)
                     }
-                    if (read > 0 && isValidJpeg(body)) {
-                        onImage(body.copyOf(read))
-                        output.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK".toByteArray())
-                    } else {
-                        output.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                    contentLength > 0 -> {
+                        val body = ByteArray(contentLength)
+                        var read = 0
+                        while (read < contentLength) {
+                            val n = input.read(body, read, contentLength - read)
+                            if (n < 0) break
+                            read += n
+                        }
+                        if (read > 0 && isValidJpeg(body)) {
+                            onImage(body.copyOf(read))
+                            respond(output, 200)
+                        } else {
+                            respond(output, 400)
+                        }
                     }
-                    output.flush()
+                    else -> respond(output, 404)
                 }
             }
         }
+    }
+
+    private fun respond(output: BufferedOutputStream, code: Int) {
+        val reason = when (code) {
+            200 -> "OK"
+            400 -> "Bad Request"
+            else -> "Not Found"
+        }
+        output.write("HTTP/1.1 $code $reason\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+        output.flush()
     }
 
     private fun readLine(input: BufferedInputStream): String? {
