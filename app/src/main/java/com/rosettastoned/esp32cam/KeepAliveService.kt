@@ -18,9 +18,9 @@ class KeepAliveService : Service() {
         super.onCreate()
         createChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
-        wakeLock = getSystemService(Context.POWER_SERVICE) as PowerManager
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Esp32VisionTTS:server")
-            .also { it.acquire() }
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Esp32VisionTTS:server")
+        wakeLock?.acquire()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -56,3 +56,4 @@ class SettingsStore(context: Context) {
     var hapticsEnabled: Boolean
         get() = prefs.getBoolean("hapticsEnabled", true)
         set(value) = prefs.edit().putBoolean("hapticsEnabled", value).apply()
+}

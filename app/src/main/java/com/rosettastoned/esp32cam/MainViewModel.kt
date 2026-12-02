@@ -32,7 +32,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
-        phoneIp = detectHotspotIp() ?: settings.phoneIp
     }
 
     var serverStatus by mutableStateOf("stopped")
@@ -62,7 +61,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     var bleSsid by mutableStateOf(settings.bleSsid)
     var blePass by mutableStateOf(settings.blePass)
-    var phoneIp by mutableStateOf(settings.phoneIp)
+    var phoneIp by mutableStateOf(detectHotspotIp() ?: settings.phoneIp)
     var phonePort by mutableStateOf(settings.phonePort)
     var apiBaseUrl by mutableStateOf(settings.apiBaseUrl)
     var apiModel by mutableStateOf(settings.apiModel)

@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 AppScreen(
-                    viewModel = viewModel,
+                    vm = viewModel,
                     haptic = { haptic() },
                     onProvisionClick = {
                         haptic()
