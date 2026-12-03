@@ -26,15 +26,15 @@ ESP32-S3 + OV5640으로 촬영한 사진을 안드로이드 폰으로 전송하�
 
 ### 배선 (터미널 버튼 2개 + LED 1개)
 
-코드의 기본 핀 번호 (`CAPTURE_BUTTON` GPIO2, `ANALYZE_BUTTON` GPIO3, `STATUS_LED` GPIO14):
+코드의 기본 핀 번호 (`CAPTURE_BUTTON` GPIO2, `ANALYZE_BUTTON` GPIO3, `STATUS_LED` GPIO1):
 
-카메라가 GPIO 4~18, 15, 16 등을 사용하므로 LED는 GPIO 14로 배정했습니다 (GPIO 4는 카메라 SIOD로 사용 중).
+상태 표시(또는 능동 부저)는 GPIO 1로 배정했습니다. ESP32-S3는 시리얼 TX/RX가 GPIO 43/44라 GPIO 1은 자유 핀이며, 카메라가 GPIO 2~18 대역을 사용하므로 충돌이 없습니다.
 
 | 부품 | ESP32-S3 핀 | 배선 |
 |---|---|---|
 | 촬영 버튼 | GPIO 2 | 한쪽 다리 GPIO 2, 반대쪽 다리 GND (내부 풀업 사용, 저항 불필요) |
 | 분석 버튼 | GPIO 3 | 한쪽 다리 GPIO 3, 반대쪽 다리 GND |
-| LED + 저항 | GPIO 14 | GPIO 14 → 저항(220Ω~330Ω) → LED 애노드(긴 다리), LED 캐소드 → GND |
+| LED + 저항 | GPIO 1 | GPIO 1 → 저항(220Ω~330Ω) → LED 애노드(긴 다리), LED 캐소드 → GND. 능동 부저로 교체 시 저항 없이 +를 GPIO 1에 |
 
 ### LED 상태 표시
 

@@ -26,7 +26,7 @@
 
 #define CAPTURE_BUTTON    2
 #define ANALYZE_BUTTON    3
-#define STATUS_LED        14
+#define STATUS_LED        1
 
 #define BLE_SERVICE_UUID "ffe0"
 #define BLE_CHAR_UUID    "ffe1"
