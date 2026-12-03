@@ -33,14 +33,6 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("blePass", "") ?: ""
         set(value) = prefs.edit().putString("blePass", value).apply()
 
-    var phoneIp: String
-        get() = prefs.getString("phoneIp", "192.168.43.1") ?: ""
-        set(value) = prefs.edit().putString("phoneIp", value).apply()
-
-    var phonePort: String
-        get() = prefs.getString("phonePort", "8080") ?: "8080"
-        set(value) = prefs.edit().putString("phonePort", value).apply()
-
     var apiBaseUrl: String
         get() = prefs.getString("apiBaseUrl", "https://api.openai.com/v1") ?: ""
         set(value) = prefs.edit().putString("apiBaseUrl", value).apply()

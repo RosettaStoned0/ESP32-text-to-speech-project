@@ -61,8 +61,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     var bleSsid by mutableStateOf(settings.bleSsid)
     var blePass by mutableStateOf(settings.blePass)
-    var phoneIp by mutableStateOf(detectHotspotIp() ?: settings.phoneIp)
-    var phonePort by mutableStateOf(settings.phonePort)
     var apiBaseUrl by mutableStateOf(settings.apiBaseUrl)
     var apiModel by mutableStateOf(settings.apiModel)
 
@@ -102,33 +100,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         settings.bleSsid = bleSsid
         settings.blePass = blePass
-        settings.phoneIp = phoneIp
-        settings.phonePort = phonePort
         settings.apiBaseUrl = apiBaseUrl
         settings.apiModel = apiModel
 
         val payload = buildString {
             append("SSID:").append(bleSsid).append('\n')
             append("PASS:").append(blePass).append('\n')
-            append("IP:").append(phoneIp).append('\n')
-            append("PORT:").append(phonePort).append('\n')
         }
         isProvisioning = true
         bleStatus = "ESP32 검색 중..."
         provisioner.provision(payload)
-    }
-
-    private fun detectHotspotIp(): String? {
-        return runCatching {
-            java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
-                .firstOrNull { iface ->
-                    val name = iface.name
-                    (name.startsWith("ap") || name == "swlan0" || name == "wlan1") && iface.isUp
-                }
-                ?.interfaceAddresses
-                ?.firstOrNull { it.address is java.net.Inet4Address && it.address.isSiteLocalAddress }
-                ?.address?.hostAddress
-        }.getOrNull()
     }
 
     fun startServer() {
@@ -268,7 +249,5 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings.apiModel = apiModel
         settings.bleSsid = bleSsid
         settings.blePass = blePass
-        settings.phoneIp = phoneIp
-        settings.phonePort = phonePort
     }
 }

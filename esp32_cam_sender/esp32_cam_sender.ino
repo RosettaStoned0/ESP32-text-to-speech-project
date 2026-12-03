@@ -31,6 +31,7 @@
 #define BLE_SERVICE_UUID "ffe0"
 #define BLE_CHAR_UUID    "ffe1"
 
+const int   PHONE_PORT           = 8080;
 const int   WIFI_TIMEOUT_MS      = 15000;
 const int   RECONNECT_INTERVAL_MS = 10000;
 const int   CAMERA_RETRY_MS      = 10000;
@@ -64,8 +65,6 @@ class WifiCharCallbacks : public BLECharacteristicCallbacks {
 
     prefs.putString("ssid", ssid);
     prefs.putString("pass", pass);
-    if (ip.length() > 0) prefs.putString("ip", ip);
-    if (portStr.length() > 0) prefs.putString("port", portStr);
 
     characteristic->setValue((uint8_t*)"OK\n", 3);
     characteristic->notify();
@@ -327,11 +326,8 @@ void notifyActionButton() {
     return;
   }
 
-  String phoneIp = prefs.getString("ip", "192.168.43.1");
-  String phonePort = prefs.getString("port", "8080");
-
   HTTPClient http;
-  String url = String("http://") + phoneIp + ":" + phonePort + "/button2";
+  String url = String("http://") + WiFi.gatewayIP().toString() + ":" + String(PHONE_PORT) + "/button2";
   if (!http.begin(url)) {
     Serial.println("http begin failed");
     blinkError(5);
@@ -363,13 +359,10 @@ void sendStoredFrame() {
     return;
   }
 
-  String phoneIp = prefs.getString("ip", "192.168.43.1");
-  String phonePort = prefs.getString("port", "8080");
-
   ledMode = LED_FAST;
 
   HTTPClient http;
-  String url = String("http://") + phoneIp + ":" + phonePort + "/capture";
+  String url = String("http://") + WiFi.gatewayIP().toString() + ":" + String(PHONE_PORT) + "/capture";
   if (!http.begin(url)) {
     Serial.println("http begin failed");
     blinkError(5);

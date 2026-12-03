@@ -293,25 +293,6 @@ private fun DeviceTab(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = vm.phoneIp,
-                    onValueChange = { vm.phoneIp = it },
-                    label = { Text("폰 IP") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = vm.phonePort,
-                    onValueChange = { vm.phonePort = it },
-                    label = { Text("포트") },
-                    singleLine = true,
-                    modifier = Modifier.size(width = 100.dp, height = 64.dp)
-                )
-            }
             Button(onClick = onProvisionClick, enabled = !vm.isProvisioning) {
                 Text(if (vm.isProvisioning) "전송 중..." else "ESP32로 전송")
             }
