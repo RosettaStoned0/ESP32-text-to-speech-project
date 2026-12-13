@@ -268,6 +268,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         override fun onEndOfSpeech() {}
         override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onBeginningOfSpeech() {}
         override fun onRmsChanged(rmsdB: Float) {}
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onPartialResults(partialResults: Bundle?) {}
