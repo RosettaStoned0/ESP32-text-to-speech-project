@@ -1,6 +1,12 @@
 package com.rosettastoned.esp32cam
 
 import android.app.Application
+import android.content.Intent
+import android.media.ToneGenerator
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.getValue
@@ -54,6 +60,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             "시각장애인용 보조 앱입니다. 이전에 요약 안내를 받은 사진을 다시 보내드립니다. " +
                 "장면을 더 자세히, 순서대로 5문장 이내의 한국어로 설명해주세요. " +
                 "사람이 있다면 위치와 행동을, 사물이 있다면 거리감을 담아주세요."
+        const val ASK_PROMPT_PREFIX =
+            "시각장애인용 보조 앱입니다. 사용자가 방금 촬영한 사진에 대해 다음 질문을 했습니다: "
         const val OCR_PROMPT =
             "시각장애인용 보조 앱입니다. 사진 속에 보이는 모든 글자(표지판, 상품 라벨, 화면, 서류 등)를 " +
                 "그대로 순서대로 한국어로 읽어주세요. 글자가 없다면 '글자가 보이지 않는다'고 말해주세요."
@@ -201,6 +209,71 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings.hapticsEnabled = enabled
     }
 
+    private var speechRecognizer: SpeechRecognizer? = null
+    var isListening by mutableStateOf(false)
+        private set
+
+    fun hasMicPermission(): Boolean =
+        getApplication<Application>().checkSelfPermission(
+            android.Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun startVoiceQuestion(bytes: ByteArray) {
+        if (!SpeechRecognizer.isRecognitionAvailable(getApplication())) {
+            tts.speak("이 폰에서는 음성 인식을 사용할 수 없습니다.")
+            return
+        }
+        val recognizer = speechRecognizer ?: SpeechRecognizer
+            .createSpeechRecognizer(getApplication())
+            .also { it.setRecognitionListener(voiceListener); speechRecognizer = it }
+
+        isListening = true
+        ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80)
+            .startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+        recognizer.startListening(
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+        )
+        pendingQuestionBytes = bytes
+    }
+
+    private var pendingQuestionBytes: ByteArray? = null
+
+    private val voiceListener = object : RecognitionListener {
+        override fun onResults(results: Bundle) {
+            isListening = false
+            val question = results
+                .getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()
+            val bytes = pendingQuestionBytes
+            pendingQuestionBytes = null
+            if (question.isNullOrBlank() || bytes == null) {
+                tts.speak("음성을 인식하지 못했습니다. 여분 버튼을 다시 눌러주세요.")
+                return
+            }
+            viewModelScope.launch(Dispatchers.Main) {
+                analyzeBytes(bytes, ASK_PROMPT_PREFIX + question)
+            }
+        }
+
+        override fun onError(error: Int) {
+            isListening = false
+            pendingQuestionBytes = null
+            tts.speak("음성을 인식하지 못했습니다. 여분 버튼을 다시 눌러주세요.")
+        }
+
+        override fun onEndOfSpeech() {}
+        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+    }
+
     private fun handleActionButton() {
         viewModelScope.launch(Dispatchers.Main) {
             when (button2Action) {
@@ -209,6 +282,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         tts.speak("아직 안내된 내용이 없습니다.")
                     } else {
                         tts.speak(analysisText)
+                    }
+                }
+                "ask" -> {
+                    val bytes = latestBytes
+                    when {
+                        !hasMicPermission() ->
+                            tts.speak("마이크 권한이 필요합니다. 앱 설정에서 권한을 허용해주세요.")
+                        bytes == null ->
+                            tts.speak("촬영된 사진이 없습니다. 촬영 버튼을 먼저 눌러주세요.")
+                        else -> startVoiceQuestion(bytes)
                     }
                 }
                 "detail", "ocr" -> {
@@ -233,6 +316,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        speechRecognizer?.destroy()
         saveSettings()
         stopServer()
         provisioner.disconnect()

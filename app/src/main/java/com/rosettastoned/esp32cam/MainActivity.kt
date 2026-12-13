@@ -67,18 +67,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+    private val startupPermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
     ) {
         viewModel.startServer()
     }
 
     private fun startServerWithPermissionCheck() {
+        val needed = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            needed += Manifest.permission.POST_NOTIFICATIONS
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            needed += Manifest.permission.RECORD_AUDIO
+        }
+        if (needed.isNotEmpty()) {
+            startupPermissionsLauncher.launch(needed.toTypedArray())
         } else {
             viewModel.startServer()
         }
@@ -303,10 +312,14 @@ private fun DeviceTab(
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("여분 버튼(2번) 기능", style = MaterialTheme.typography.titleMedium)
+            if (vm.isListening) {
+                Text("🎧 질문 듣는 중... 말씀해 주세요", color = MaterialTheme.colorScheme.primary)
+            }
             listOf(
                 "replay" to "마지막 안내 다시 듣기",
                 "detail" to "같은 사진 더 자세히 설명",
-                "ocr" to "사진 속 글자 읽기 (OCR)"
+                "ocr" to "사진 속 글자 읽기 (OCR)",
+                "ask" to "음성으로 추가 질문하기"
             ).forEach { (action, label) ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
